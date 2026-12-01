@@ -1,0 +1,6 @@
+handover_no,sender_gross_ticket,sender_tare_ticket,receiver_gross_ticket,receiver_tare_ticket
+J-A1,S-G-001,R-T-003,R-G-001,S-T-COM
+J-A2,S-G-001,S-T-COM,R-G-002,R-T-002
+J-A3,S-G-002,R-T-003,R-G-002,R-T-002
+J-A4,S-G-002,R-T-003,R-G-002,R-T-002
+J-A5,S-G-005,R-T-003,R-G-001,R-T-001

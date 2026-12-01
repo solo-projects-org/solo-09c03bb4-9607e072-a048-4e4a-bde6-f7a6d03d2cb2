@@ -121,9 +121,14 @@ button:hover, .button:hover { background: #2a4d7d; }
   padding: 2px 10px;
   border-radius: 10px;
   font-size: 12px;
+  background: #fef7e0;
+  color: #8a5a00;
 }
 .badge.ok { background: #e6f4ea; color: #137333; }
 .badge.bad { background: #fce8e6; color: #b3261e; }
+
+.example { font-size: 13px; color: #444; line-height: 1.8; }
+.example code { white-space: nowrap; }
 
 code {
   background: #eef2f7;

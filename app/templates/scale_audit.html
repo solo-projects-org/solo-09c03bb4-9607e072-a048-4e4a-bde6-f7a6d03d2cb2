@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}地磅多记核查 - 料场交接计量核对{% endblock %}
+{% block content %}
+<h2>地磅固定多记核查</h2>
+<p class="hint">
+  本页只读，不修改任何磅单、交接单或更正记录。核查始终使用系统中现行的已提交磅单与交接数据；
+  上传的两份 CSV 只在本次试算中使用，不保存。
+</p>
+
+<form method="post" action="{{ url_for('main.run_scale_audit') }}"
+      enctype="multipart/form-data" class="inline-form">
+  <label>每张磅单多记的公斤数
+    <input name="over_kg" type="number" min="1" step="1" required
+           value="{{ form.over_kg or '' }}" placeholder="如 50">
+  </label>
+  <label>① 该秤磅单序列 CSV
+    <input name="sequence_file" type="file" accept=".csv" required>
+  </label>
+  <label>② 抽验 CSV
+    <input name="spot_file" type="file" accept=".csv" required>
+  </label>
+  <button type="submit">开始核查</button>
+</form>
+
+<div class="panels">
+  <section class="panel">
+    <h3>两份 CSV 的格式</h3>
+    <p><strong>① 该秤磅单序列</strong>（按打印顺序，单号不重复，最多 400 张，应覆盖整段故障）：</p>
+    <p><code>ticket_no</code>（或 <code>单号</code>），每行一张磅单，行序即打印顺序。</p>
+    <p><strong>② 抽验</strong>（每行一个交接号的一个方向）：</p>
+    <p><code>handover_no, side, approved_net_kg</code><br>
+       或 <code>交接号, 发方或收方, 核准净重</code>；方向填 <code>发方</code> / <code>收方</code>
+       （或 sender / receiver），净重为整数公斤。</p>
+    <p>核查口径：故障是序列中一段连续区间。区间内每张磅单按「原重量 − 多记公斤数」计，
+       区间外按原值；同一张磅单被同一交接多处引用时用同一个扣后值。
+       只有扣后各票非负、且全部抽验相符的区间才算可行。</p>
+    <p>可先下载
+      <a href="{{ url_for('main.sample_file', filename='scale_sequence.csv') }}">样例：该秤磅单序列</a>
+      （配合 `audit_*` 演示数据）、
+      <a href="{{ url_for('main.sample_file', filename='spot_checks.csv') }}">样例：抽验</a>，
+      先导入
+      <a href="{{ url_for('main.sample_file', filename='audit_tickets.csv') }}">演示磅单</a> 与
+      <a href="{{ url_for('main.sample_file', filename='audit_handovers.csv') }}">演示交接单</a>，
+      多记公斤数填 <code>100</code> 试跑。</p>
+  </section>
+</div>
+
+{% if result %}
+  {% if result.status == 'invalid' %}
+    <p class="warn">{{ result.message }}</p>
+  {% elif result.status == 'no_interval' %}
+    <p class="warn">{{ result.message }}<br>
+      本次核查不出受影响名单。可行区间不存在，通常意味着抽验净重、方向或多记公斤数
+      与实际数据不一致。</p>
+  {% else %}
+    <h3>核查结论</h3>
+    <p class="ok">
+      多记公斤数按 <strong>{{ result.over }} kg</strong> 核查；
+      序列 {{ result.n_sequence }} 张，抽验 {{ result.n_spot_checks }} 条。
+      共找到 <strong>{{ result.intervals|length }}</strong> 个可行故障区间。
+    </p>
+
+    <h3>可行故障区间（首票号 ~ 末票号）</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>序列位置</th><th>首票号</th><th>末票号</th></tr>
+      </thead>
+      <tbody>
+        {% for iv in result.intervals[:100] %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ iv.start_pos + 1 }} ~ {{ iv.end_pos + 1 }}</td>
+          <td>{{ iv.start_no }}</td>
+          <td>{{ iv.end_no }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if result.intervals|length > 100 %}
+    <p class="hint">可行区间较多，仅显示前 100 个；影响判定与例证基于全部
+      {{ result.intervals|length }} 个可行区间。</p>
+    {% endif %}
+
+    <h3>引用待查票的交接：影响判定</h3>
+    {% if result.by_side %}
+    <table>
+      <thead>
+        <tr><th>交接号</th><th>发方净重</th><th>收方净重</th><th>仅可能受影响时的例证</th></tr>
+      </thead>
+      <tbody>
+        {% for handover_no, verdicts in result.by_side.items() %}
+        <tr>
+          <td>{{ handover_no }}</td>
+          {% for side in ('sender', 'receiver') %}
+          <td>
+            {% if side in verdicts %}
+              <span class="badge {{ 'bad' if verdicts[side] == 'always' else ('ok' if verdicts[side] == 'none' else '') }}">
+                {{ result.impact_labels[verdicts[side]] }}
+              </span>
+            {% else %}
+              <span class="hint">未引用该秤磅单</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td>
+            {% set ex = result.examples.get(handover_no, {}) %}
+            {% if ex %}
+              {% for side, pair in ex.items() %}
+                <div class="example">
+                  <strong>{{ result.side_labels[side] }}</strong>：
+                  会受影响的区间 <code>{{ pair.changed.start_no }} ~ {{ pair.changed.end_no }}</code>
+                  （扣后净重 {{ pair.changed_net }} kg）；
+                  不会受影响的区间 <code>{{ pair.unchanged.start_no }} ~ {{ pair.unchanged.end_no }}</code>
+                  （扣后净重 {{ pair.unchanged_net }} kg）。
+                </div>
+              {% endfor %}
+            {% else %}
+              <span class="hint">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">仅列出引用了该秤磅单的交接；某一端未引用该秤磅单时判为始终不受影响。
+       判定基于全部可行区间：每个可行区间都改变该端净重才是必受影响，
+       都不改变才是始终不受影响，否则为仅可能受影响。</p>
+    {% else %}
+    <p class="hint">没有交接引用该秤磅单序列中的票。</p>
+    {% endif %}
+  {% endif %}
+{% endif %}
+{% endblock %}

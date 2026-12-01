@@ -244,6 +244,55 @@ def confirm():
     return redirect(url_for('main.trial'))
 
 
+@bp.route('/scale-audit')
+def scale_audit():
+    """地磅固定多记核查页（只读）。"""
+    return render_template('scale_audit.html', result=None, form={})
+
+
+@bp.route('/scale-audit', methods=['POST'])
+def run_scale_audit():
+    """按当次上传的两份 CSV 与现行磅单/交接数据核查，不写库。"""
+    raw_over = request.form.get('over_kg', '').strip()
+    form = {'over_kg': raw_over}
+    try:
+        over = int(raw_over)
+    except ValueError:
+        flash('多记的公斤数必须是整数', 'error')
+        return render_template('scale_audit.html', result=None, form=form)
+
+    sequence_text = _read_upload('sequence_file')
+    if sequence_text is None:
+        return render_template('scale_audit.html', result=None, form=form)
+    spot_text = _read_upload('spot_file')
+    if spot_text is None:
+        return render_template('scale_audit.html', result=None, form=form)
+
+    sequence, errors = csvio.parse_scale_sequence_csv(sequence_text)
+    if errors:
+        _flash_errors(errors)
+        return render_template('scale_audit.html', result=None, form=form)
+    spot_checks, errors = csvio.parse_spot_checks_csv(spot_text)
+    if errors:
+        _flash_errors(errors)
+        return render_template('scale_audit.html', result=None, form=form)
+
+    db = get_db()
+    tickets = load_tickets(db)
+    handovers = load_handovers(db)
+    result = logic.analyze_scale_fault(tickets, handovers, sequence, over,
+                                       spot_checks)
+    result['n_sequence'] = len(sequence)
+    result['n_spot_checks'] = len(spot_checks)
+    result['side_labels'] = logic.SIDE_LABELS
+    result['impact_labels'] = {
+        logic.IMPACT_NONE: '始终不受影响',
+        logic.IMPACT_ALWAYS: '必受影响',
+        logic.IMPACT_POSSIBLE: '仅可能受影响',
+    }
+    return render_template('scale_audit.html', result=result, form=form)
+
+
 @bp.route('/corrections')
 def corrections():
     db = get_db()
