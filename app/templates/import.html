@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>导入 CSV</h2>
+<p class="hint">重复导入按单号/交接号覆盖更新。文件需为 UTF-8 编码，表头支持中英文（见下）。</p>
+
+<div class="panels">
+  <section class="panel">
+    <h3>① 导入磅单</h3>
+    <p>列：<code>ticket_no, weight_kg</code>（或 <code>单号, 重量</code>），重量为整数公斤。</p>
+    <form method="post" action="{{ url_for('main.import_tickets') }}" enctype="multipart/form-data">
+      <input type="file" name="file" accept=".csv" required>
+      <button type="submit">上传磅单</button>
+    </form>
+    <p><a href="{{ url_for('main.sample_file', filename='tickets.csv') }}">下载样例磅单 CSV</a></p>
+  </section>
+
+  <section class="panel">
+    <h3>② 导入交接单</h3>
+    <p>列：<code>handover_no, sender_gross_ticket, sender_tare_ticket,
+    receiver_gross_ticket, receiver_tare_ticket</code>
+    （或 <code>交接号, 发方毛重磅单号, 发方皮重磅单号, 收方毛重磅单号, 收方皮重磅单号</code>）。
+    引用的磅单须已导入。</p>
+    <form method="post" action="{{ url_for('main.import_handovers') }}" enctype="multipart/form-data">
+      <input type="file" name="file" accept=".csv" required>
+      <button type="submit">上传交接单</button>
+    </form>
+    <p><a href="{{ url_for('main.sample_file', filename='handovers.csv') }}">下载样例交接单 CSV</a></p>
+  </section>
+</div>
+
+<section class="panel danger">
+  <h3>演示辅助</h3>
+  <form method="post" action="{{ url_for('main.reset') }}"
+        onsubmit="return confirm('确定清空全部磅单、交接单与更正记录吗？');">
+    <button type="submit" class="link-danger">清空全部数据</button>
+  </form>
+</section>
+{% endblock %}

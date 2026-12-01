@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>磅单</h2>
+{% if rows %}
+<table>
+  <thead>
+    <tr><th>单号</th><th>当前重量 (kg)</th><th>被交接单引用次数</th></tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.ticket_no }}</td>
+      <td>{{ r.weight_kg }}</td>
+      <td>{{ r.ref_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>暂无磅单，请先到「导入」页面上传磅单 CSV。</p>
+{% endif %}
+{% endblock %}

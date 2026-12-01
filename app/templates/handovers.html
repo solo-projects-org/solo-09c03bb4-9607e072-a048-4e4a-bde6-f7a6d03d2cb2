@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>交接单</h2>
+
+<h3>补录交接单</h3>
+<form method="post" action="{{ url_for('main.add_handover') }}" class="inline-form">
+  <label>交接号 <input name="handover_no" required></label>
+  <label>发方毛重磅单号 <input name="sender_gross_ticket" required></label>
+  <label>发方皮重磅单号 <input name="sender_tare_ticket" required></label>
+  <label>收方毛重磅单号 <input name="receiver_gross_ticket" required></label>
+  <label>收方皮重磅单号 <input name="receiver_tare_ticket" required></label>
+  <button type="submit">补录</button>
+</form>
+<p class="hint">补录引用的磅单必须已存在；试算期间可随时补录，确认候选时会按当时全部交接单重新复核。</p>
+
+{% if handovers %}
+<h3>全部交接单（{{ handovers|length }} 笔）</h3>
+<table>
+  <thead>
+    <tr>
+      <th>交接号</th><th>发方毛重</th><th>发方皮重</th><th>收方毛重</th><th>收方皮重</th>
+      <th>发方净重 (kg)</th><th>收方净重 (kg)</th><th>差额 (kg)</th><th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for h in handovers %}
+    {% set n = nets[h.handover_no] %}
+    <tr class="{% if n.diff != 0 %}diff{% endif %}">
+      <td>{{ h.handover_no }}</td>
+      <td>{{ h.sender_gross_ticket }}</td>
+      <td>{{ h.sender_tare_ticket }}</td>
+      <td>{{ h.receiver_gross_ticket }}</td>
+      <td>{{ h.receiver_tare_ticket }}</td>
+      <td>{{ n.sender_net }}</td>
+      <td>{{ n.receiver_net }}</td>
+      <td>{{ '%+d' % n.diff }}</td>
+      <td>
+        <form method="post" action="{{ url_for('main.delete_handover', handover_no=h.handover_no) }}"
+              onsubmit="return confirm('确定删除交接单 {{ h.handover_no }} 吗？');">
+          <button type="submit" class="link-danger">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>暂无交接单，可在上方补录，或到「导入」页面批量上传。</p>
+{% endif %}
+{% endblock %}

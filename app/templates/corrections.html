@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>更正记录</h2>
+{% if rows %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>时间</th><th>磅单号</th><th>原重量 (kg)</th>
+      <th>建议重量 (kg)</th><th>结果</th><th>说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.id }}</td>
+      <td>{{ r.created_at }}</td>
+      <td>{{ r.ticket_no }}</td>
+      <td>{{ r.old_weight_kg }}</td>
+      <td>{{ r.new_weight_kg }}</td>
+      <td>
+        {% if r.status == 'applied' %}
+          <span class="badge ok">已生效</span>
+        {% else %}
+          <span class="badge bad">已退回</span>
+        {% endif %}
+      </td>
+      <td>{{ r.reason }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>暂无更正记录。</p>
+{% endif %}
+{% endblock %}

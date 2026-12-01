@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      # 生产环境请改用随机长密钥
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key}
+    volumes:
+      # SQLite 数据文件持久化到命名卷（容器内路径 /app/data/app.db）
+      - app_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  app_data:

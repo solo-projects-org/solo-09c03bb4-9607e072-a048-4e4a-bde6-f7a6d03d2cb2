@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>总览</h2>
+<div class="cards">
+  <div class="card"><span class="num">{{ n_tickets }}</span>磅单（张）</div>
+  <div class="card"><span class="num">{{ n_handovers }}</span>交接单（笔）</div>
+  <div class="card"><span class="num">{{ n_balanced }}</span>已平衡（笔）</div>
+  <div class="card {% if discrepancies %}bad{% endif %}">
+    <span class="num">{{ discrepancies|length }}</span>有差额（笔）
+  </div>
+</div>
+
+{% if discrepancies %}
+<h3>当前差额明细</h3>
+<table>
+  <thead>
+    <tr><th>交接号</th><th>发方净重 (kg)</th><th>收方净重 (kg)</th><th>差额 (kg)</th></tr>
+  </thead>
+  <tbody>
+    {% for d in discrepancies %}
+    <tr class="diff">
+      <td>{{ d.handover_no }}</td>
+      <td>{{ d.sender_net }}</td>
+      <td>{{ d.receiver_net }}</td>
+      <td>{{ '%+d' % d.diff }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p><a class="button" href="{{ url_for('main.trial') }}">去试算更正候选 →</a></p>
+{% elif n_handovers %}
+<p class="ok">全部交接单两端净重相等，无差额。</p>
+{% else %}
+<p>暂无数据，请先到「导入」页面上传磅单与交接单 CSV（可先下载样例文件）。</p>
+{% endif %}
+{% endblock %}

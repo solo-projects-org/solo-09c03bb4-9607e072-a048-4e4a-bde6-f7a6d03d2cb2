@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>试算：单磅单更正候选</h2>
+
+{% if not discrepancies %}
+  <p class="ok">当前全部交接单两端净重相等，无需更正。</p>
+{% else %}
+  <h3>当前差额（{{ discrepancies|length }} 笔）</h3>
+  <table>
+    <thead>
+      <tr><th>交接号</th><th>发方净重 (kg)</th><th>收方净重 (kg)</th><th>差额 (kg)</th></tr>
+    </thead>
+    <tbody>
+      {% for d in discrepancies %}
+      <tr class="diff">
+        <td>{{ d.handover_no }}</td>
+        <td>{{ d.sender_net }}</td>
+        <td>{{ d.receiver_net }}</td>
+        <td>{{ '%+d' % d.diff }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if candidates %}
+  <h3>候选更正（只改一张磅单即可使全部交接单平衡）</h3>
+  <p class="hint">试算基于当前全部交接单；确认时系统会按当时全部交接单重新复核，
+  复核不通过将退回并继续使用原磅单。</p>
+  <table>
+    <thead>
+      <tr>
+        <th>磅单号</th><th>当前重量 (kg)</th><th>建议重量 (kg)</th>
+        <th>调整 (kg)</th><th>涉及交接单</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in candidates %}
+      <tr>
+        <td>{{ c.ticket_no }}</td>
+        <td>{{ c.current_weight }}</td>
+        <td><strong>{{ c.suggested_weight }}</strong></td>
+        <td>{{ '%+d' % c.delta }}</td>
+        <td>{{ c.affected_handovers|join('、') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('main.confirm') }}">
+            <input type="hidden" name="ticket_no" value="{{ c.ticket_no }}">
+            <input type="hidden" name="new_weight" value="{{ c.suggested_weight }}">
+            <button type="submit">核过原件，确认更正</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="warn">不存在「只改一张磅单」即可让全部交接单两端净重相等（且不为负）的更正。<br>
+  可能原因：差额由多张磅单共同造成，或差额不是整数公斤可整除的调整量。
+  请核对原始磅单与交接单；如系录入错误，可修正 CSV 后重新导入（按单号覆盖），
+  或删除补录错误的交接单。</p>
+  {% endif %}
+{% endif %}
+{% endblock %}
